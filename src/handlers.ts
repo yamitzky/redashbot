@@ -1,8 +1,8 @@
-import { Context, Middleware as M, SlackEventMiddlewareArgs } from '@slack/bolt'
-import { Redash } from './redash'
+import { Context } from '@slack/bolt'
+import { WebClient } from '@slack/web-api'
 import Table from 'table-layout'
 import { Browser } from './browser'
-import { WebClient } from '@slack/web-api'
+import { Redash } from './redash'
 
 type Middleware = (args: {
   context: Context
@@ -30,7 +30,7 @@ export const handleRecordChart: Handler = ({ redash, browser }) => {
 
     const file = await browser.capture(embedUrl)
     client.files.uploadV2({
-      channels: message.channel,
+      channel_id: message.channel,
       filename,
       file,
     })
@@ -49,7 +49,7 @@ export const handleRecordDashboardLegacy: Handler = ({ redash, browser }) => {
     const filename = `${dashboard.name}-dashboard-${dashboardSlug}.png`
     const file = await browser.capture(dashboard.public_url)
     client.files.uploadV2({
-      channels: message.channel,
+      channel_id: message.channel,
       filename,
       file,
     })
@@ -69,7 +69,7 @@ export const handleRecordDashboard: Handler = ({ redash, browser }) => {
     if (dashboard.public_url) {
       const file = await browser.capture(dashboard.public_url)
       client.files.uploadV2({
-        channels: message.channel,
+        channel_id: message.channel,
         filename,
         file,
       })
