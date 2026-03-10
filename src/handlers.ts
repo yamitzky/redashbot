@@ -1,5 +1,4 @@
 import { AllMiddlewareArgs, SlackEventMiddlewareArgs } from '@slack/bolt'
-import Table from 'table-layout'
 import { Browser } from './browser'
 import { Redash } from './redash'
 
@@ -11,6 +10,7 @@ type Middleware = (
 
 export type Handler = (ctx: { redash: Redash; browser: Browser }) => Middleware
 export type CommandOptions = { width: number; height: number }
+type QueryResultData = Awaited<ReturnType<Redash['getQueryResult']>>['query_result']['data']
 
 function prepareOptions(input: string): CommandOptions {
   const regex = /rb_(\w+)=([\w\d]+)/g
@@ -28,6 +28,27 @@ function prepareOptions(input: string): CommandOptions {
   }
 
   return options
+}
+
+function escapeCsvField(value: unknown): string {
+  if (value === null || value === undefined) {
+    return ''
+  }
+
+  const text = String(value)
+  if (/[",\n\r]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`
+  }
+  return text
+}
+
+function buildCsv(result: QueryResultData): string {
+  const headers = result.columns.map(({ friendly_name }) => escapeCsvField(friendly_name)).join(',')
+  const rows = result.rows.map((row) =>
+    result.columns.map(({ name }) => escapeCsvField(row[name])).join(','),
+  )
+
+  return [headers].concat(rows).join('\n')
 }
 
 export const handleRecordChart: Handler = ({ redash, browser }) => {
@@ -106,29 +127,17 @@ export const handleRecordTable: Handler = ({ redash }) => {
     const [originalUrl, queryId]: string[] = context.matches
     const query = await redash.getQuery(queryId)
     const result = (await redash.getQueryResult(queryId)).query_result.data
+    const csv = buildCsv(result)
+    const filename = `${query.name}-query-${queryId}.csv`
 
-    const rows = result.rows.map((row) => {
-      const converted: Record<string, any> = {}
-      for (const { friendly_name, name } of result.columns) {
-        converted[friendly_name] = row[name]
-      }
-      return converted
-    })
-
-    const cols: Record<string, string> = {}
-    for (const { friendly_name } of result.columns) {
-      const dashes = '-'.repeat(friendly_name.length)
-      cols[friendly_name] = `${friendly_name}\n${dashes}`
-    }
-    const table = new Table([cols].concat(rows))
-    let tableMessage = '```' + table.toString() + '```'
-    tableMessage = tableMessage
-      .split('\n')
-      .map((line) => line.trimRight())
-      .join('\n')
     await client.chat.postMessage({
-      text: `${query.name}\n${tableMessage}`,
+      text: `Posting CSV of ${originalUrl}`,
       channel: message.channel,
+    })
+    await client.files.uploadV2({
+      channel_id: message.channel,
+      filename,
+      file: Buffer.from(csv, 'utf8'),
     })
   }
 }
