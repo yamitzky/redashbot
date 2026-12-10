@@ -174,7 +174,9 @@ npmパッケージのPlaywrightバージョンは、Dockerイメージに含ま�
 
 **重要**: `playwright:noble` のようなバージョンなしのタグは最新版に更新されるため使用禁止。必ずバージョン付きタグ（`v1.64.1-noble`等）を使用すること。
 
-イメージ内のNode.jsはイメージ作成時点のパッチ版で止まっている。Node.jsのセキュリティリリースが出たら、Dockerfileの `apt-get install --only-upgrade nodejs` が最新パッチへ上げるので、手元で `--no-cache` を付けて再ビルドし、「デプロイ手順」でホストへ送ればよい。
+バージョン付きタグでもMicrosoft側で上書きされることがあり、2026-12時点の `v1.64.1-noble` は同梱のnodesourceリポジトリが `node_26.x` を向く。そのため `FROM` はdigestで固定している（`node_24.x` を向く版）。
+
+イメージ内のNode.jsはイメージ作成時点のパッチ版で止まっている。Node.jsのセキュリティリリースが出たら、Dockerfileの `apt-get install --only-upgrade nodejs` が24.xの最新パッチへ上げるので、手元で `--no-cache` を付けて再ビルドし、「デプロイ手順」でホストへ送ればよい。digestを外したり差し替えたりしたときは、ビルド後に `node -v` のメジャーを確かめること。
 
 バージョン不整合時のエラー例:
 

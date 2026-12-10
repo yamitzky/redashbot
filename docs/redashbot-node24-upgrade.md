@@ -124,7 +124,7 @@ sudo docker-compose up -d --no-build
 
 - `seccomp=unconfined` を付けると、コンテナのシステムコール制限がなくなる。社内向けの bot で、もともと Chromium を `--no-sandbox` で動かしているため許容する
 - ホストの OS（Debian 10）は EOL のまま。根本的には Cloud Run への移行（BACK-4947）か、VM の作り直しで解消する
-- Node.js のセキュリティリリースが今後出たときは、手元で `--no-cache` を付けて再ビルドし、手順5と同じように送れば、Dockerfile の `--only-upgrade nodejs` が最新パッチを入れる
+- Node.js のセキュリティリリースが今後出たときは、手元で `--no-cache` を付けて再ビルドし、手順5と同じように送れば、Dockerfile の `--only-upgrade nodejs` が 24.x の最新パッチを入れる。`v1.64.1-noble` のタグは後から上書きされ nodesource が `node_26.x` を向くようになったため、`FROM` は 24.x を向く digest に固定している
 - ホスト上でビルドできないので、デプロイには手元の Docker（linux/amd64 のビルド）が必要になる
 
 ## 反映記録
